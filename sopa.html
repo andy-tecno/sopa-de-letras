@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sopa de Letras · Economía GT</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@400;600;700&family=Share+Tech+Mono&display=swap');
+
+:root {
+  --bg: #080c18;
+  --surface: #0f1624;
+  --surface2: #182030;
+  --border: rgba(0,220,255,0.12);
+  --accent: #00dcff;
+  --accent2: #ff5e3a;
+  --green: #39ff14;
+  --gold: #ffc94d;
+  --silver: #b8c8d0;
+  --bronze: #d4845a;
+  --text: #ddeeff;
+  --muted: #4a6a80;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Rajdhani',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+
+/* ─── INICIO ─── */
+#screen-home { display:flex; min-height:100vh; }
+
+.home-left {
+  flex:1; display:flex; flex-direction:column;
+  justify-content:center; padding:3rem;
+  border-right:1px solid var(--border);
+}
+.home-right {
+  width:340px; display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  padding:2.5rem; background:var(--surface); position:relative; overflow:hidden;
+}
+.home-right::before {
+  content:''; position:absolute; top:0;left:0;right:0; height:3px;
+  background:linear-gradient(90deg,transparent,var(--accent),transparent);
+}
+@media(max-width:700px){
+  #screen-home{flex-direction:column;}
+  .home-right{width:100%; border-top:1px solid var(--border);}
+  .home-left{padding:2rem;}
+}
+
+.logo-title {
+  font-family:'Bebas Neue',sans-serif;
+  font-size:clamp(2.8rem,7vw,5.5rem);
+  letter-spacing:5px; line-height:0.9;
+  color:var(--accent); text-shadow:0 0 40px rgba(0,220,255,0.4);
+  margin-bottom:0.3rem;
+}
+.logo-sub { font-size:0.9rem; letter-spacing:4px; text-transform:uppercase; color:var(--muted); margin-bottom:2.5rem; }
+.section-label { font-size:0.75rem; letter-spacing:3px; text-transform:uppercase; color:var(--muted); margin-bottom:0.6rem; }
+
+.input-row { display:flex; flex-direction:column; gap:0.6rem; margin-bottom:1.5rem; }
+input[type=text] {
+  background:var(--surface2); border:1px solid var(--border); border-radius:6px;
+  padding:0.7rem 1rem; color:var(--text); font-family:'Rajdhani',sans-serif;
+  font-size:1rem; font-weight:600; letter-spacing:1px; outline:none;
+  transition:border-color .2s,box-shadow .2s; width:100%;
+}
+input[type=text]:focus { border-color:var(--accent); box-shadow:0 0 12px rgba(0,220,255,0.15); }
+
+.btn {
+  border:none; border-radius:6px; padding:0.75rem 1.2rem;
+  font-family:'Bebas Neue',sans-serif; font-size:1.05rem; letter-spacing:2px;
+  cursor:pointer; transition:all .2s; width:100%;
+}
+.btn-cyan  { background:var(--accent); color:#000; }
+.btn-cyan:hover  { filter:brightness(1.1); transform:translateY(-1px); box-shadow:0 4px 20px rgba(0,220,255,0.3); }
+.btn-ghost { background:transparent; border:1px solid var(--accent2); color:var(--accent2); }
+.btn-ghost:hover { background:rgba(255,94,58,0.08); transform:translateY(-1px); }
+
+.divider { display:flex; align-items:center; gap:.75rem; margin:1.2rem 0; color:var(--muted); font-size:.8rem; letter-spacing:2px; }
+.divider::before,.divider::after { content:''; flex:1; height:1px; background:var(--border); }
+
+.qr-panel-title { font-family:'Bebas Neue',sans-serif; font-size:1.3rem; letter-spacing:3px; color:var(--accent); text-align:center; margin-bottom:0.3rem; }
+.qr-panel-sub   { font-size:0.75rem; letter-spacing:2px; text-transform:uppercase; color:var(--muted); text-align:center; margin-bottom:1.5rem; }
+
+#qr-wrapper {
+  background:#fff; padding:10px; border-radius:10px;
+  display:flex; align-items:center; justify-content:center;
+  margin-bottom:1.2rem; box-shadow:0 0 30px rgba(0,220,255,0.15);
+}
+
+.room-code-box {
+  background:var(--surface2); border:1px solid rgba(0,220,255,0.25);
+  border-radius:8px; padding:0.6rem 1.2rem; text-align:center; width:100%; margin-bottom:1rem;
+}
+.room-code-box .label { font-size:0.7rem; letter-spacing:3px; text-transform:uppercase; color:var(--muted); }
+.room-code-box .code  { font-family:'Share Tech Mono',monospace; font-size:2rem; color:var(--accent); letter-spacing:6px; }
+
+.qr-hint { font-size:0.75rem; color:var(--muted); text-align:center; letter-spacing:1px; line-height:1.6; }
+.dot-blink { width:7px; height:7px; border-radius:50%; background:var(--green); animation:blink 1.2s infinite; display:inline-block; }
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.2}}
+.waiting-badge {
+  display:none; align-items:center; gap:.4rem;
+  background:rgba(0,220,255,0.08); border:1px solid rgba(0,220,255,0.2);
+  border-radius:20px; padding:.3rem .9rem; font-size:.8rem; color:var(--accent); margin-top:.8rem;
+}
+
+/* ─── PANTALLA JOIN (abre por QR) ─── */
+#screen-join {
+  display:none; min-height:100vh;
+  align-items:center; justify-content:center;
+  flex-direction:column; padding:2rem;
+  background:radial-gradient(ellipse at center,#0d1a2a,var(--bg));
+}
+.join-card {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:14px; padding:2.5rem 2rem; width:100%; max-width:400px;
+  text-align:center; position:relative; overflow:hidden;
+}
+.join-card::before { content:''; position:absolute; top:0;left:0;right:0; height:3px; background:linear-gradient(90deg,transparent,var(--accent),transparent); }
+.join-card h1 { font-family:'Bebas Neue',sans-serif; font-size:2.5rem; letter-spacing:4px; color:var(--accent); text-shadow:0 0 20px rgba(0,220,255,0.4); margin-bottom:.3rem; }
+.join-card .subtitle { color:var(--muted); font-size:.9rem; letter-spacing:1px; margin-bottom:1.5rem; }
+.join-room-badge {
+  background:var(--surface2); border:1px solid rgba(0,220,255,0.25); border-radius:8px;
+  padding:.5rem 1rem; margin-bottom:1.5rem;
+  font-family:'Share Tech Mono',monospace; font-size:.85rem; color:var(--muted);
+}
+.join-room-badge span { color:var(--accent); font-size:1.1rem; letter-spacing:4px; }
+
+/* ─── JUEGO ─── */
+#screen-game { display:none; min-height:100vh; flex-direction:column; padding:.75rem; gap:.75rem; }
+
+.top-bar {
+  display:flex; align-items:center; gap:1rem;
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:10px; padding:.6rem 1.2rem; flex-wrap:wrap;
+}
+.top-bar .gtitle { font-family:'Bebas Neue',sans-serif; font-size:1.3rem; letter-spacing:3px; color:var(--accent); flex:1; }
+.my-tag { background:rgba(0,220,255,0.1); border:1px solid rgba(0,220,255,0.25); border-radius:20px; padding:.25rem .9rem; font-size:.85rem; font-weight:700; letter-spacing:1px; }
+.online-pill { display:flex; align-items:center; gap:.4rem; font-size:.8rem; color:var(--muted); }
+
+.game-layout { display:grid; grid-template-columns:200px 1fr 260px; gap:.75rem; align-items:start; }
+@media(max-width:900px){ .game-layout{grid-template-columns:1fr;} }
+
+.panel { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:1rem; }
+.panel-title { font-family:'Bebas Neue',sans-serif; font-size:1rem; letter-spacing:3px; color:var(--accent); margin-bottom:.8rem; }
+
+.word-list { display:flex; flex-direction:column; gap:.35rem; }
+.word-item {
+  display:flex; align-items:center; gap:.5rem;
+  padding:.35rem .7rem; border-radius:5px;
+  background:var(--surface2); border:1px solid rgba(255,255,255,0.04);
+  font-family:'Share Tech Mono',monospace; font-size:.78rem; letter-spacing:1px; transition:all .3s;
+}
+.word-item.done { text-decoration:line-through; color:var(--muted); border-color:rgba(0,220,255,0.1); }
+.who-badge { margin-left:auto; font-size:.65rem; font-family:'Rajdhani',sans-serif; font-weight:700; padding:1px 5px; border-radius:3px; flex-shrink:0; }
+
+.grid-wrap {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:10px; padding:1rem; overflow:auto;
+  display:flex; align-items:flex-start; justify-content:center;
+}
+#letter-grid { display:grid; gap:2px; user-select:none; }
+
+.cell {
+  width:33px; height:33px; display:flex; align-items:center; justify-content:center;
+  font-family:'Share Tech Mono',monospace; font-size:.88rem; font-weight:700;
+  border-radius:4px; cursor:pointer;
+  background:var(--surface2); border:1px solid rgba(255,255,255,0.04);
+  color:var(--text); transition:all .1s;
+}
+.cell:hover { background:rgba(0,220,255,0.12); color:var(--accent); }
+.cell.sel { background:rgba(0,220,255,0.3)!important; color:var(--accent)!important; transform:scale(1.06); z-index:1; position:relative; }
+.cell.p0 { background:rgba(0,220,255,0.22)!important; color:#00dcff!important; border-color:rgba(0,220,255,0.4)!important; }
+.cell.p1 { background:rgba(255,94,58,0.22)!important;  color:#ff5e3a!important; border-color:rgba(255,94,58,0.4)!important; }
+.cell.p2 { background:rgba(57,255,20,0.18)!important;  color:#39ff14!important; border-color:rgba(57,255,20,0.35)!important; }
+.cell.p3 { background:rgba(255,201,77,0.2)!important;  color:#ffc94d!important; border-color:rgba(255,201,77,0.35)!important; }
+.cell.p4 { background:rgba(220,80,255,0.2)!important;  color:#dc50ff!important; border-color:rgba(220,80,255,0.35)!important; }
+
+.lb-panel {
+  background:var(--surface); border:1px solid rgba(255,201,77,0.2);
+  border-radius:10px; padding:1rem; position:sticky; top:.75rem;
+}
+.lb-panel::before { content:''; position:absolute; top:0;left:0;right:0; height:2px; background:linear-gradient(90deg,transparent,var(--gold),transparent); border-radius:10px 10px 0 0; }
+.lb-title { font-family:'Bebas Neue',sans-serif; font-size:1.1rem; letter-spacing:3px; color:var(--gold); text-align:center; margin-bottom:.9rem; }
+
+.player-row { display:flex; align-items:center; gap:.6rem; padding:.55rem .7rem; border-radius:8px; background:var(--surface2); border:1px solid rgba(255,255,255,0.04); margin-bottom:.4rem; transition:all .3s; }
+.player-row.me { border-color:rgba(0,220,255,0.3); background:rgba(0,220,255,0.05); }
+.rank-icon { width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-family:'Bebas Neue',sans-serif; font-size:.85rem; flex-shrink:0; }
+.r1{background:var(--gold);color:#000;} .r2{background:var(--silver);color:#000;} .r3{background:var(--bronze);color:#fff;} .rn{background:var(--surface);color:var(--muted);border:1px solid var(--muted);}
+.p-name { flex:1; font-weight:700; font-size:.9rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.p-score { font-family:'Share Tech Mono',monospace; font-size:1.1rem; color:var(--green); }
+.p-bar { height:2px; margin-top:3px; border-radius:1px; background:rgba(57,255,20,0.15); }
+.p-bar-fill { height:100%; border-radius:1px; transition:width .5s; }
+
+#toast {
+  position:fixed; top:1.2rem; left:50%;
+  transform:translateX(-50%) translateY(-80px);
+  background:var(--green); color:#000;
+  padding:.5rem 1.4rem; border-radius:50px;
+  font-family:'Bebas Neue',sans-serif; letter-spacing:2px; font-size:.95rem;
+  z-index:9998; transition:transform .3s; pointer-events:none; white-space:nowrap;
+}
+#toast.show { transform:translateX(-50%) translateY(0); }
+
+#modal-victory { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.88); z-index:9000; align-items:center; justify-content:center; }
+#modal-victory.show { display:flex; }
+.victory-card { background:var(--surface); border:2px solid var(--gold); border-radius:16px; padding:2.5rem 2rem; max-width:440px; width:90%; text-align:center; box-shadow:0 0 60px rgba(255,201,77,0.2); }
+.victory-card h2 { font-family:'Bebas Neue',sans-serif; font-size:3rem; letter-spacing:4px; color:var(--gold); text-shadow:0 0 20px rgba(255,201,77,0.5); }
+.v-sub { color:var(--muted); font-size:.85rem; letter-spacing:2px; margin:.3rem 0 1.2rem; }
+.podium-row { display:flex; align-items:center; gap:.8rem; padding:.6rem .9rem; border-radius:8px; background:var(--surface2); margin-bottom:.5rem; }
+.btn-play-again { background:var(--gold); color:#000; border:none; border-radius:8px; padding:.7rem 2rem; font-family:'Bebas Neue',sans-serif; font-size:1.1rem; letter-spacing:2px; cursor:pointer; margin-top:1.2rem; transition:all .2s; }
+.btn-play-again:hover { filter:brightness(1.1); transform:scale(1.04); }
+#complete-banner { display:none; text-align:center; padding:.6rem; background:rgba(255,201,77,0.08); border:1px solid rgba(255,201,77,0.3); border-radius:8px; margin-top:.6rem; color:var(--gold); font-weight:700; letter-spacing:1px; font-size:.9rem; }
+</style>
+</head>
+<body>
+
+<!-- ══════════ PANTALLA 1: INICIO ══════════ -->
+<div id="screen-home">
+  <div class="home-left">
+    <div class="logo-title">SOPA<br>DE LETRAS</div>
+    <div class="logo-sub">Economía · Guatemala · Multijugador</div>
+
+    <div class="section-label">▸ Crear nueva sala</div>
+    <div class="input-row">
+      <input type="text" id="host-name" placeholder="Tu nombre" maxlength="15"/>
+      <button class="btn btn-cyan" onclick="crearSala()">CREAR SALA Y JUGAR</button>
+    </div>
+
+    <div class="divider">O ÚNETE CON CÓDIGO</div>
+
+    <div class="section-label">▸ Unirse manualmente</div>
+    <div class="input-row">
+      <input type="text" id="join-name-home" placeholder="Tu nombre" maxlength="15"/>
+      <input type="text" id="join-code-home" placeholder="Código de sala (ej: ABC123)" maxlength="6" style="text-transform:uppercase"/>
+      <button class="btn btn-ghost" onclick="unirseConCodigo()">UNIRSE A LA SALA</button>
+    </div>
+  </div>
+
+  <div class="home-right">
+    <div class="qr-panel-title">📱 ÚNETE POR QR</div>
+    <div class="qr-panel-sub">Crea una sala — El QR aparece aquí</div>
+
+    <div id="qr-wrapper">
+      <div id="qr-canvas"></div>
+    </div>
+
+    <div class="room-code-box">
+      <div class="label">Código de sala</div>
+      <div class="code" id="code-display">——</div>
+    </div>
+
+    <div class="qr-hint" id="qr-hint">
+      Presiona <strong style="color:var(--accent)">CREAR SALA</strong> y el QR<br>
+      se actualizará con el enlace para<br>
+      que todos puedan unirse.
+    </div>
+
+    <div class="waiting-badge" id="waiting-badge">
+      <span class="dot-blink"></span> Esperando jugadores…
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════ PANTALLA 2: UNIRSE (viene del QR) ══════════ -->
+<div id="screen-join">
+  <div class="join-card">
+    <h1>¡ÚNETE!</h1>
+    <div class="subtitle">Sopa de Letras · Economía Guatemala</div>
+    <div class="join-room-badge">Sala: <span id="join-room-label">------</span></div>
+    <div class="input-row" style="text-align:left;">
+      <div class="section-label">Tu nombre para jugar</div>
+      <input type="text" id="join-name-qr" placeholder="Escribe tu nombre aquí" maxlength="15"/>
+      <button class="btn btn-cyan" onclick="unirseDesdeQR()">⚡ ENTRAR AL JUEGO</button>
+    </div>
+    <p style="font-size:.75rem;color:var(--muted);margin-top:1rem;letter-spacing:1px;line-height:1.6;">
+      Ingresa tu nombre y únete a la partida<br>en tiempo real con todos los jugadores.
+    </p>
+  </div>
+</div>
+
+
+<!-- ══════════ PANTALLA 3: JUEGO ══════════ -->
+<div id="screen-game">
+  <div class="top-bar">
+    <div class="gtitle">⚡ SOPA DE LETRAS — ECONOMÍA GT</div>
+    <div class="my-tag" id="my-tag-display">👤</div>
+    <div class="online-pill"><span class="dot-blink"></span><span id="online-txt">1 jugador</span></div>
+    <div style="font-size:.8rem;color:var(--muted);">Sala: <strong id="game-room-label" style="color:var(--accent);"></strong></div>
+  </div>
+
+  <div class="game-layout">
+    <div class="panel">
+      <div class="panel-title">📋 PALABRAS</div>
+      <div class="word-list" id="word-list"></div>
+      <div id="complete-banner">🏆 ¡JUEGO COMPLETO!</div>
+    </div>
+    <div class="grid-wrap"><div id="letter-grid"></div></div>
+    <div class="lb-panel">
+      <div class="lb-title">🏆 CLASIFICACIÓN</div>
+      <div id="lb-list"><div style="color:var(--muted);text-align:center;font-size:.85rem;padding:1rem;">Esperando jugadores…</div></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<div id="modal-victory">
+  <div class="victory-card">
+    <h2>🏆 FIN</h2>
+    <div class="v-sub">CLASIFICACIÓN FINAL</div>
+    <div id="final-podium"></div>
+    <button class="btn-play-again" onclick="reiniciar()">JUGAR DE NUEVO</button>
+  </div>
+</div>
+
+<script>
+const WORDS     = ['EXPANSION','AUGE','RECESION','DEPRESION','PIB','INFLACION','INVERSION','CONSUMO','REMESAS','GUATEMALA','BANCO','EXPORTACIONES'];
+const GRID_SIZE = 18;
+const P_COLORS  = ['#00dcff','#ff5e3a','#39ff14','#ffc94d','#dc50ff'];
+const P_CLS     = ['p0','p1','p2','p3','p4'];
+
+let myId='', myName='', myRoom='';
+let gameState=null, grid=[], placements={};
+let channel=null;
+let selecting=false, startCell=null, curSel=[];
+
+// ── Utilidades ──
+const genId  = (n=8) => Array.from({length:n},()=>'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'[Math.random()*62|0]).join('');
+const genCode= ()    => Array.from({length:6},()=>'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[Math.random()*36|0]).join('');
+
+function toast(msg,ms=2200){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),ms);
+}
+
+// ── Canal de comunicación ──
+function initChannel(room){
+  if(channel) channel.close();
+  channel=new BroadcastChannel('sopa_'+room);
+  channel.onmessage=e=>handleMsg(e.data);
+}
+function broadcast(d){ channel?.postMessage(d); saveLS(); }
+function saveLS(){ if(gameState&&myRoom) try{localStorage.setItem('gs_'+myRoom,JSON.stringify(gameState));}catch(e){} }
+function loadLS(r){ try{const s=localStorage.getItem('gs_'+r);return s?JSON.parse(s):null;}catch(e){return null;} }
+
+function handleMsg(d){
+  if(!d||d.room!==myRoom) return;
+  if(d.type==='state')      { mergeState(d.gs); renderAll(); }
+  if(d.type==='word_found') { mergeState(d.gs); toast(`🎉 ${d.who} encontró "${d.word}"!`); renderAll(); checkVictory(); }
+  if(d.type==='join')       { mergeState(d.gs); toast(`👋 ${d.who} se unió!`); renderAll(); }
+  if(d.type==='req_state')  { setTimeout(()=>broadcast({type:'state',room:myRoom,gs:gameState}),150); }
+}
+
+function mergeState(inc){
+  if(!inc) return;
+  if(!gameState){ gameState=inc; return; }
+  for(const id in inc.players){
+    if(!gameState.players[id]) gameState.players[id]=inc.players[id];
+    else if(inc.players[id].score>gameState.players[id].score) gameState.players[id]=inc.players[id];
+  }
+  for(const w in inc.foundWords) if(!gameState.foundWords[w]) gameState.foundWords[w]=inc.foundWords[w];
+  Object.assign(gameState.cellOwners,inc.cellOwners);
+  saveLS();
+}
+
+// ── Crear sala ──
+function crearSala(){
+  const name=document.getElementById('host-name').value.trim();
+  if(!name){ toast('⚠️ Ingresa tu nombre'); return; }
+  myId=genId(); myName=name; myRoom=genCode();
+  const {g,p}=buildGrid(WORDS,GRID_SIZE);
+  grid=g; placements=p;
+  gameState={ grid, placements, foundWords:{}, cellOwners:{}, players:{ [myId]:{name:myName,score:0,cidx:0} } };
+  saveLS(); initChannel(myRoom);
+  mostrarQR(myRoom);
+  enterGame();
+}
+
+function mostrarQR(code){
+  const base=window.location.href.split('?')[0];
+  const url=base+'?join='+code;
+  document.getElementById('code-display').textContent=code;
+  document.getElementById('qr-canvas').innerHTML='';
+  new QRCode(document.getElementById('qr-canvas'),{text:url,width:170,height:170,colorDark:'#000',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.M});
+  document.getElementById('qr-hint').style.display='none';
+  document.getElementById('waiting-badge').style.display='flex';
+}
+
+// ── Unirse con código (desde home) ──
+function unirseConCodigo(){
+  const name=document.getElementById('join-name-home').value.trim();
+  const code=document.getElementById('join-code-home').value.trim().toUpperCase();
+  if(!name){ toast('⚠️ Ingresa tu nombre'); return; }
+  if(code.length!==6){ toast('⚠️ Código debe tener 6 caracteres'); return; }
+  unirse(name,code);
+}
+
+// ── Unirse desde QR ──
+function unirseDesdeQR(){
+  const name=document.getElementById('join-name-qr').value.trim();
+  const code=new URLSearchParams(window.location.search).get('join')?.toUpperCase();
+  if(!name){ toast('⚠️ Ingresa tu nombre'); return; }
+  if(!code){ toast('⚠️ Código inválido'); return; }
+  unirse(name,code);
+}
+
+// ── Unirse (común) ──
+function unirse(name,code){
+  myId=genId(); myName=name; myRoom=code;
+  initChannel(myRoom);
+  const stored=loadLS(code);
+  if(stored){
+    gameState=stored;
+    const cidx=Object.keys(gameState.players).length%P_COLORS.length;
+    gameState.players[myId]={name:myName,score:0,cidx};
+    grid=gameState.grid; placements=gameState.placements;
+    saveLS(); broadcast({type:'join',room:myRoom,who:myName,gs:gameState});
+    enterGame();
+  } else {
+    broadcast({type:'req_state',room:myRoom});
+    toast('🔍 Buscando sala...');
+    setTimeout(()=>{
+      const s2=loadLS(code);
+      if(s2){
+        gameState=s2;
+        const cidx=Object.keys(gameState.players).length%P_COLORS.length;
+        gameState.players[myId]={name:myName,score:0,cidx};
+        grid=gameState.grid; placements=gameState.placements;
+        saveLS(); broadcast({type:'join',room:myRoom,who:myName,gs:gameState});
+        enterGame();
+      } else { toast('❌ Sala no encontrada. Verifica el código.'); }
+    },1800);
+  }
+}
+
+// ── Entrar al juego ──
+function enterGame(){
+  document.getElementById('screen-home').style.display='none';
+  document.getElementById('screen-join').style.display='none';
+  document.getElementById('screen-game').style.display='flex';
+  document.getElementById('my-tag-display').textContent='👤 '+myName;
+  document.getElementById('game-room-label').textContent=myRoom;
+  buildGridUI();
+  buildWordListUI();
+  renderAll();
+}
+
+// ── Generar grilla ──
+function buildGrid(words,size){
+  const dirs=[[0,1],[1,0],[1,1],[-1,1],[0,-1],[-1,0],[-1,-1],[1,-1]];
+  const g=Array.from({length:size},()=>Array(size).fill(''));
+  const p={};
+  for(const word of [...words].sort((a,b)=>b.length-a.length)){
+    let placed=false;
+    for(let t=0;t<600&&!placed;t++){
+      const [dr,dc]=dirs[Math.random()*8|0];
+      const r=Math.random()*size|0,c=Math.random()*size|0;
+      const cells=[];let ok=true;
+      for(let i=0;i<word.length;i++){
+        const nr=r+dr*i,nc=c+dc*i;
+        if(nr<0||nr>=size||nc<0||nc>=size||g[nr][nc]&&g[nr][nc]!==word[i]){ok=false;break;}
+        cells.push([nr,nc]);
+      }
+      if(ok){cells.forEach(([nr,nc],i)=>g[nr][nc]=word[i]);p[word]=cells;placed=true;}
+    }
+  }
+  const az='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  for(let r=0;r<size;r++)for(let c=0;c<size;c++) if(!g[r][c]) g[r][c]=az[Math.random()*26|0];
+  return {g,p};
+}
+
+// ── Construir UI grilla ──
+function buildGridUI(){
+  const el=document.getElementById('letter-grid');
+  el.style.gridTemplateColumns=`repeat(${GRID_SIZE},33px)`;
+  el.innerHTML='';
+  for(let r=0;r<GRID_SIZE;r++) for(let c=0;c<GRID_SIZE;c++){
+    const d=document.createElement('div');
+    d.className='cell'; d.textContent=grid[r][c];
+    d.dataset.r=r; d.dataset.c=c;
+    d.addEventListener('mousedown',onDown);
+    d.addEventListener('mouseover',onOver);
+    d.addEventListener('touchstart',onDown,{passive:true});
+    d.addEventListener('touchmove',onTMove,{passive:true});
+    el.appendChild(d);
+  }
+  document.addEventListener('mouseup',onUp);
+  document.addEventListener('touchend',onUp);
+}
+
+function cellEl(r,c){return document.querySelector(`[data-r="${r}"][data-c="${c}"]`);}
+
+function onDown(e){
+  const t=e.type==='touchstart'?document.elementFromPoint(e.touches[0].clientX,e.touches[0].clientY):e.target;
+  if(!t?.classList.contains('cell')) return;
+  selecting=true; startCell={r:+t.dataset.r,c:+t.dataset.c}; curSel=[startCell]; hilite();
+}
+function onOver(e){ if(!selecting) return; updateSel(+e.target.dataset.r,+e.target.dataset.c); }
+function onTMove(e){ if(!selecting) return; const el=document.elementFromPoint(e.touches[0].clientX,e.touches[0].clientY); if(el?.classList.contains('cell')) updateSel(+el.dataset.r,+el.dataset.c); }
+function onUp(){ if(!selecting) return; selecting=false; checkWord(); document.querySelectorAll('.cell.sel').forEach(c=>c.classList.remove('sel')); curSel=[]; }
+
+function updateSel(r,c){
+  const dr=r-startCell.r,dc=c-startCell.c;
+  const len=Math.max(Math.abs(dr),Math.abs(dc));
+  if(!len){curSel=[startCell];hilite();return;}
+  if(Math.abs(dr)>0&&Math.abs(dc)>0&&Math.abs(dr)!==Math.abs(dc)){curSel=[startCell];hilite();return;}
+  const sr=dr?Math.sign(dr):0,sc=dc?Math.sign(dc):0;
+  curSel=[];
+  for(let i=0;i<=len;i++) curSel.push({r:startCell.r+sr*i,c:startCell.c+sc*i});
+  hilite();
+}
+
+function hilite(){
+  document.querySelectorAll('.cell.sel').forEach(c=>c.classList.remove('sel'));
+  curSel.forEach(({r,c})=>{
+    const el=cellEl(r,c);
+    if(el&&!P_CLS.some(cl=>el.classList.contains(cl))) el.classList.add('sel');
+  });
+}
+
+// ── Verificar palabra ──
+function checkWord(){
+  if(curSel.length<2) return;
+  const w=curSel.map(({r,c})=>grid[r][c]).join('');
+  const wr=w.split('').reverse().join('');
+  let found=null;
+  if(placements[w] &&!gameState.foundWords[w])  found=w;
+  if(placements[wr]&&!gameState.foundWords[wr]) found=wr;
+  if(!found) return;
+  const cidx=gameState.players[myId]?.cidx??0;
+  gameState.foundWords[found]={pid:myId,who:myName,cidx};
+  gameState.players[myId].score=(gameState.players[myId].score||0)+1;
+  placements[found].forEach(([r,c])=>{gameState.cellOwners[r+','+c]=cidx;});
+  saveLS();
+  broadcast({type:'word_found',room:myRoom,word:found,who:myName,gs:gameState});
+  toast('✅ ¡'+found+'!');
+  renderAll(); checkVictory();
+}
+
+// ── UI palabras ──
+function buildWordListUI(){
+  const el=document.getElementById('word-list');
+  el.innerHTML='';
+  WORDS.forEach(w=>{
+    const d=document.createElement('div');
+    d.className='word-item'; d.id='wi_'+w;
+    d.innerHTML=`<span>${w}</span>`;
+    el.appendChild(d);
+  });
+}
+
+// ── Render ──
+function renderAll(){
+  if(!gameState) return;
+  renderGrid(); renderWords(); renderLB();
+  const n=Object.keys(gameState.players).length;
+  document.getElementById('online-txt').textContent=n+(n===1?' jugador':' jugadores')+' en línea';
+}
+
+function renderGrid(){
+  for(const key in gameState.cellOwners){
+    const [r,c]=key.split(',').map(Number);
+    const el=cellEl(r,c);
+    if(el){ const idx=gameState.cellOwners[key]; el.className='cell '+(P_CLS[idx]||'p0'); }
+  }
+}
+
+function renderWords(){
+  WORDS.forEach(w=>{
+    const el=document.getElementById('wi_'+w);
+    if(!el) return;
+    if(gameState.foundWords[w]&&!el.classList.contains('done')){
+      const fd=gameState.foundWords[w],color=P_COLORS[fd.cidx]||P_COLORS[0];
+      el.className='word-item done';
+      const b=document.createElement('span');
+      b.className='who-badge'; b.textContent=fd.who.substring(0,6);
+      b.style.cssText=`background:${color}22;color:${color};border:1px solid ${color}`;
+      el.appendChild(b);
+    }
+  });
+}
+
+function renderLB(){
+  const el=document.getElementById('lb-list');
+  const entries=Object.entries(gameState.players).sort((a,b)=>b[1].score-a[1].score);
+  const max=entries[0]?.[1]?.score||1;
+  const medals=['🥇','🥈','🥉'];
+  el.innerHTML='';
+  entries.forEach(([pid,p],i)=>{
+    const color=P_COLORS[p.cidx??0];
+    const row=document.createElement('div');
+    row.className='player-row'+(pid===myId?' me':'');
+    row.innerHTML=`
+      <div class="rank-icon ${i<3?'r'+(i+1):'rn'}">${i<3?medals[i]:i+1}</div>
+      <div style="flex:1;min-width:0;">
+        <div class="p-name" style="color:${color}">${p.name}${pid===myId?' (tú)':''}</div>
+        <div class="p-bar"><div class="p-bar-fill" style="width:${(p.score/max)*100}%;background:${color}"></div></div>
+      </div>
+      <div class="p-score">${p.score}</div>`;
+    el.appendChild(row);
+  });
+}
+
+// ── Victoria ──
+function checkVictory(){
+  if(Object.keys(gameState.foundWords).length>=WORDS.length){
+    document.getElementById('complete-banner').style.display='block';
+    setTimeout(mostrarVictoria,900);
+  }
+}
+function mostrarVictoria(){
+  const sorted=Object.entries(gameState.players).sort((a,b)=>b[1].score-a[1].score);
+  const icons=['🥇','🥈','🥉'];
+  const podium=document.getElementById('final-podium');
+  podium.innerHTML='';
+  sorted.forEach(([pid,p],i)=>{
+    const color=P_COLORS[p.cidx??0];
+    const row=document.createElement('div');
+    row.className='podium-row';
+    row.innerHTML=`<span style="font-size:1.4rem">${icons[i]||'🏅'}</span><span style="flex:1;font-weight:700;font-size:1rem;text-align:left;color:${color}">${p.name}</span><span style="font-family:'Share Tech Mono',monospace;color:var(--green)">${p.score} pts</span>`;
+    podium.appendChild(row);
+  });
+  document.getElementById('modal-victory').classList.add('show');
+}
+function reiniciar(){
+  document.getElementById('modal-victory').classList.remove('show');
+  channel?.close();
+  document.getElementById('screen-game').style.display='none';
+  document.getElementById('screen-home').style.display='flex';
+  document.getElementById('code-display').textContent='——';
+  document.getElementById('qr-canvas').innerHTML='';
+  document.getElementById('waiting-badge').style.display='none';
+  document.getElementById('qr-hint').style.display='block';
+  document.getElementById('complete-banner').style.display='none';
+  gameState=null;grid=[];placements={};myId='';myName='';myRoom='';
+}
+
+// ── Al cargar: detectar si viene de QR ──
+window.addEventListener('DOMContentLoaded',()=>{
+  const params=new URLSearchParams(window.location.search);
+  const joinCode=params.get('join');
+  if(joinCode){
+    document.getElementById('screen-home').style.display='none';
+    document.getElementById('screen-join').style.display='flex';
+    document.getElementById('join-room-label').textContent=joinCode.toUpperCase();
+  }
+});
+</script>
+</body>
+</html>
